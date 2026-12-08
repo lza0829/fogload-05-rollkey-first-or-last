@@ -1,0 +1,13 @@
+{
+  "nn": "05",
+  "stem": "05-rollkey-first-or-last",
+  "arms": [
+    "rollkey_first_gen",
+    "rollkey_last_gen"
+  ],
+  "labels": {
+    "rollkey_first_gen": "首调世代",
+    "rollkey_last_gen": "末调世代"
+  },
+  "fixture": "rollkey"
+}
