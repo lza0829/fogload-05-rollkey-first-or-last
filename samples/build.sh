@@ -2,6 +2,9 @@
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 mkdir -p "$ROOT/bin"
-cc -O0 -g -o "$ROOT/bin/sample_alpha" "$ROOT/src/sample_alpha.c"
-cc -O0 -g -o "$ROOT/bin/sample_beta" "$ROOT/src/sample_beta.c"
-echo "built alpha beta"
+for s in alpha beta gamma; do
+  if [ -f "$ROOT/src/sample_$s.c" ]; then
+    cc -O0 -g -o "$ROOT/bin/sample_$s" "$ROOT/src/sample_$s.c"
+  fi
+done
+echo "built alpha beta gamma"

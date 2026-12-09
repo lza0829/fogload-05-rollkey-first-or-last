@@ -41,7 +41,16 @@ def scan_sample(sample_id: str) -> dict:
 
     blob = path.read_bytes()
     strings = extract_strings(blob)
-    hit_plain = bool(plaintext) and plaintext in "\n".join(strings)
+    joined = "\n".join(strings)
+    hit_plain = bool(plaintext) and plaintext in joined
+    # 滚动样本：任一世代正文或关键点露出即静态失败面不成立。
+    for g in (expected.get("generations") or {}).values():
+        gtext = (g or {}).get("payload_text") or ""
+        if gtext and gtext in joined:
+            hit_plain = True
+        for k in (g or {}).get("keypoints") or []:
+            if k not in keypoints:
+                keypoints.append(k)
     hit_keys = [k for k in keypoints if any(k in s for s in strings)]
 
     # 静态成功找到明文 = 样本/扫读配置有问题；合取要求「静态必须失败」

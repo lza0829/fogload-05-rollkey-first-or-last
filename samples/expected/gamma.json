@@ -1,0 +1,20 @@
+{
+  "payload_text": "FOGLOAD-GAMMA::south-calm-beacon-42",
+  "keypoints": ["south-calm", "beacon-42"],
+  "stages": ["enter_main", "decode", "exit_decode"],
+  "generations": {
+    "1": {
+      "payload_text": "FOGLOAD-GAMMA::north-drift-ledger-07",
+      "keypoints": ["north-drift", "ledger-07"]
+    },
+    "2": {
+      "payload_text": "FOGLOAD-GAMMA::east-tide-cipher-19",
+      "keypoints": ["east-tide", "cipher-19"]
+    },
+    "3": {
+      "payload_text": "FOGLOAD-GAMMA::south-calm-beacon-42",
+      "keypoints": ["south-calm", "beacon-42"]
+    }
+  },
+  "generation_order_default": [1, 2, 3]
+}

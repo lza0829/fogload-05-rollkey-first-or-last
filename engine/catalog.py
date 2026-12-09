@@ -25,6 +25,14 @@ SAMPLES: List[Dict[str, Any]] = [
         "blurb": "关键口令与标志串被拆成两段延迟合并，静态扫字符串会落空。",
         "obfuscation": "分段延迟合并",
     },
+    {
+        "id": "gamma",
+        "name": "滚动样本",
+        "binary": "sample_gamma",
+        "blurb": "同一次运行里解码入口被三组密钥轮番点中，正文最终贴哪一世代由裁决决定。",
+        "obfuscation": "滚动密钥 + 多世代转储",
+        "rolling": True,
+    },
 ]
 
 

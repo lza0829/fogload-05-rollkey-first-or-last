@@ -15,6 +15,17 @@ from engine.paths import RUNS_DIR
 from engine.present import lines_of, table, view
 
 
+def generations_complete(generations: List[dict], slices: List[dict]) -> bool:
+    """过程不崩的判据：每个落地的世代都得有对应 decode 切片，退出阶段也得到场。"""
+    done = [g for g in generations if g.get("payload") and g.get("gen") is not None]
+    if not done:
+        return bool(generations)  # 单钥样本不在这里校验
+    decode_gens = {s.get("gen") for s in slices if s.get("stage") == "decode"}
+    if any(g["gen"] not in decode_gens for g in done):
+        return False
+    return any(s.get("stage") == "exit_decode" for s in slices)
+
+
 def _try_gdb_summary(binary: Path, trace_file: Path) -> List[str]:
     gdb = shutil.which("gdb")
     if not gdb:
@@ -61,22 +72,56 @@ def run_dynamic(sample_id: str) -> dict:
 
     events: List[str] = []
     hex_rows = []
+    slices: List[dict] = []
     payload = ""
     keypoints: List[str] = []
+    generations: List[dict] = []
+    order_events: List[int] = []
+
+    def _vf(kv: List[str]) -> dict:
+        return {p.split("=", 1)[0]: p.split("=", 1)[1] for p in kv if "=" in p}
+
     if trace_path.is_file():
         for line in trace_path.read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith("EVENT "):
-                events.append(line[6:])
+                body = line[6:]
+                events.append(body)
+                parts = _vf(body.split())
+                gen = parts.get("gen")
+                stage = parts.get("stage", "-")
+                if gen and gen != "0" and int(gen) not in order_events:
+                    order_events.append(int(gen))
+                slices.append({"stage": stage, "gen": int(gen) if gen else None})
             elif line.startswith("HEX "):
                 hx = line[4:].strip()
                 hex_rows.append([events[-1] if events else "-", hx[:48] + ("…" if len(hx) > 48 else "")])
+                if slices:
+                    slices[-1]["hex"] = hx
+            elif line.startswith("PAYLOAD_GEN "):
+                body = line[len("PAYLOAD_GEN "):]
+                gen_s, _, text = body.partition(" ")
+                generations.append({"gen": int(gen_s), "payload": text, "keypoints": []})
+            elif line.startswith("KEYPOINT_GEN "):
+                body = line[len("KEYPOINT_GEN "):]
+                gen_s, _, text = body.partition(" ")
+                for g in generations:
+                    if g["gen"] == int(gen_s):
+                        g["keypoints"].append(text)
+                        break
             elif line.startswith("PAYLOAD "):
                 payload = line[8:]
             elif line.startswith("KEYPOINT "):
                 keypoints.append(line[9:])
 
+    # 未标世代的单钥转储：补一个世代 0，方便下游统一走世代选择，且不影响正文。
+    if not generations:
+        generations = [{"gen": None, "payload": payload, "keypoints": list(keypoints)}]
+    # 用进入次序排序，正文最后一行为准的记录保持原样。
+    for g in generations:
+        g.setdefault("seq", order_events.index(g["gen"]) if g["gen"] in order_events else None)
+
     gdb_lines = _try_gdb_summary(binary, trace_path)
-    ok = proc.returncode == 0 and bool(payload)
+    ok = proc.returncode == 0 and bool(payload) and generations_complete(generations, slices)
 
     summary = (
         f"{meta['name']} 动态跑完，退出码 {proc.returncode}，耗时 {elapsed_ms} ms；"
@@ -103,6 +148,8 @@ def run_dynamic(sample_id: str) -> dict:
             "keypoints": keypoints,
             "events": events,
             "elapsed_ms": elapsed_ms,
+            "generations": generations,
+            "slices": slices,
         }
     )
     return out

@@ -221,6 +221,7 @@ function Shell({ children }) {
             <select id="sid" value={sampleId} onChange={(e) => setSampleId(e.target.value)}>
               <option value="alpha">晨雾样本</option>
               <option value="beta">夜雾样本</option>
+              <option value="gamma">滚动样本</option>
             </select>
           </div>
         </div>
